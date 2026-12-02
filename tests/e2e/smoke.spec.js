@@ -3,13 +3,19 @@ import AxeBuilder from '@axe-core/playwright'
 
 const levelPath = '/levels/a1'
 const flashcardPath = `${levelPath}/study/flashcards`
+const addedLevelCases = [
+  { id: 'b1', label: 'B1', count: 688, term: 'absolutely', definition: 'tuyệt đối, hoàn toàn; chắc chắn rồi (đồng ý dứt khoát)', partOfSpeech: 'Trạng từ', ipa: 'ˌæbsəˈluːtli' },
+  { id: 'b2', label: 'B2', count: 530, term: 'blame', definition: 'đổ lỗi, quy trách nhiệm cho', partOfSpeech: 'Động từ', ipa: 'bleɪm' },
+]
 
 test('loads the public home shell and level availability', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1, name: /Từ vựng thực tế cho mỗi ngày/ })).toBeVisible()
   await expect(page.getByText('890 từ · 0% đã học')).toBeVisible()
   await expect(page.getByText('792 từ · 0% đã học')).toBeVisible()
-  await expect(page.getByText('Chưa có dữ liệu')).toHaveCount(2)
+  await expect(page.getByText('688 từ · 0% đã học')).toBeVisible()
+  await expect(page.getByText('530 từ · 0% đã học')).toBeVisible()
+  await expect(page.getByText('Chưa có dữ liệu')).toHaveCount(0)
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
 })
 
@@ -32,11 +38,7 @@ test('supports direct and legacy routes without topic navigation', async ({ page
   await expect(page.getByRole('heading', { level: 1, name: 'Không có từ cần ôn' })).toBeVisible()
 })
 
-test('continues a valid future-level session when its runtime CSV exists', async ({ page }) => {
-  await page.route('**/vocabulary/b1.csv', (route) => route.fulfill({
-    body: 'Term,Definition\nachieve,đạt được',
-    contentType: 'text/csv',
-  }))
+test('continues a valid B1 session from the production runtime CSV', async ({ page }) => {
   await page.goto('/')
   await page.evaluate(() => window.localStorage.setItem('fl-eng.progress', JSON.stringify({
     version: 4,
@@ -48,6 +50,52 @@ test('continues a valid future-level session when its runtime CSV exists', async
   await page.reload()
   await expect(page.getByRole('link', { name: /Học tiếp/ })).toHaveAttribute('href', '/levels/b1/study/writing')
 })
+
+for (const level of addedLevelCases) {
+  test(`${level.label} supports every production learning surface`, async ({ page }) => {
+    const basePath = `/levels/${level.id}`
+    await page.goto(basePath)
+    await expect(page.getByRole('heading', { level: 1, name: `Từ vựng ${level.label}` })).toBeVisible()
+    await expect(page.getByText(`CEFR ${level.label} · ${level.count} từ`)).toBeVisible()
+
+    await page.goto(`${basePath}/study/flashcards`)
+    const flashcard = page.locator('.flashcard')
+    await expect(flashcard).toContainText(level.term)
+    await expect(flashcard).toContainText(level.partOfSpeech)
+    await expect(flashcard).toContainText(level.ipa)
+    await page.getByRole('button', { name: 'Cần ôn' }).click()
+    await page.getByLabel('Thứ tự').selectOption('random')
+    await expect(page.getByRole('button', { name: 'Xáo lại' })).toBeVisible()
+
+    await page.goto(`${basePath}/review`)
+    await expect(page.locator('.flashcard')).toContainText(level.term)
+
+    await page.goto(`${basePath}/study/multiple-choice`)
+    await expect(page.locator('.answer-list button')).toHaveCount(4)
+    await page.locator('.answer-list button').first().click()
+    await expect(page.getByRole('status')).toBeVisible()
+
+    await page.goto(`${basePath}/study/writing`)
+    await page.getByLabel('Từ tiếng Anh').fill(level.term)
+    await page.getByRole('button', { name: 'Kiểm tra' }).click()
+    await expect(page.getByRole('status')).toContainText('Chính xác')
+
+    await page.goto(`${basePath}/study/matching`)
+    const terms = page.getByRole('group', { name: 'Từ tiếng Anh' })
+    const definitions = page.getByRole('group', { name: 'Nghĩa tiếng Việt' })
+    await terms.getByRole('button', { name: level.term, exact: true }).click()
+    await definitions.getByRole('button', { name: level.definition, exact: true }).click()
+    await expect(terms.getByRole('button', { name: level.term, exact: true })).toHaveCount(0)
+
+    await page.goto(`/vocabulary?level=${level.id}&q=${encodeURIComponent(level.term)}`)
+    await expect(page.getByText('1 kết quả')).toBeVisible()
+    await expect(page.getByText(level.term, { exact: true })).toBeVisible()
+
+    await page.goto(`${basePath}/progress`)
+    await expect(page.getByRole('heading', { level: 1, name: 'Tiến độ từ vựng' })).toBeVisible()
+    await expect(page.locator('.progress-summary dl')).toContainText('Cần ôn1')
+  })
+}
 
 test('flashcard front and back expose the requested CSV fields safely', async ({ page }) => {
   await page.goto(flashcardPath)
