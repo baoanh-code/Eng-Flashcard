@@ -3,12 +3,13 @@ import { normalizeHeaderKey } from './normalizeText.js'
 const aliases = {
   term: ['term', 'word', 'phrase', 'english', 'englishterm'],
   definition: ['definition', 'meaning', 'vietnamese', 'vietnamesedefinition', 'translation'],
-  example: ['example', 'examplesentence', 'sentence'],
+  example: ['example', 'examples', 'examplesentence', 'sentence'],
   exampleTranslation: ['exampletranslation', 'translatedexample', 'examplemeaning', 'vietnameseexample'],
   topic: ['topic', 'category', 'theme'],
   level: ['level', 'cefr', 'cefrlevel'],
   ipa: ['ipa', 'pronunciation', 'phonetic'],
   partOfSpeech: ['partofspeech', 'pos', 'wordclass'],
+  pattern: ['pattern', 'usage', 'usagepattern'],
 }
 
 const aliasMap = new Map()

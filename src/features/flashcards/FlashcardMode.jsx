@@ -8,7 +8,7 @@ import { Flashcard } from './Flashcard.jsx'
 import { FlashcardControls } from './FlashcardControls.jsx'
 import { flashcardReducer } from './flashcardReducer.js'
 
-export function FlashcardMode({ levelId, onClassify, onOrderChange, order, records, removeLearnedCards = false, topicId }) {
+export function FlashcardMode({ levelId, onClassify, onOrderChange, order, records, removeLearnedCards = false }) {
   const [session, dispatch] = useReducer(flashcardReducer, null, () => createFlashcardSession(records, order))
   const record = session.records[session.index]
   const restart = () => window.location.reload()
@@ -19,7 +19,7 @@ export function FlashcardMode({ levelId, onClassify, onOrderChange, order, recor
   useStudyKeyboard(handlers)
   if (session.complete) {
     const values = Object.values(session.classifications)
-    return <SessionSummary levelId={levelId} topicId={topicId} onRestart={restart}><p>Đã phân loại {values.length} từ: {values.filter((value) => value === 'learned').length} đã học, {values.filter((value) => value === 'review').length} cần ôn.</p></SessionSummary>
+    return <SessionSummary levelId={levelId} onRestart={restart}><p>Đã phân loại {values.length} từ: {values.filter((value) => value === 'learned').length} đã học, {values.filter((value) => value === 'review').length} cần ôn.</p></SessionSummary>
   }
   const classification = session.classifications[record.id]
   function classify(status) {

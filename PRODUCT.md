@@ -6,11 +6,11 @@ product
 
 ## Users
 
-Vietnamese English learners at beginner to lower-intermediate level, beginning with CEFR A2 vocabulary. The primary users are students and independent learners who want a simple, fast, low-pressure way to build practical everyday vocabulary in short or extended study sessions. The interface must remain understandable when the learner has limited English proficiency.
+Vietnamese English learners reviewing vocabulary from CEFR A1 through B2, beginning with the available A1 corpus. The primary users are students and independent learners who want a simple, fast, low-pressure way to practice known vocabulary in short or extended sessions. The interface must remain understandable when the learner has limited English proficiency.
 
 ## Product Purpose
 
-Provide an immediately accessible, public vocabulary-learning experience organized by CEFR level and everyday topic. Learners should be able to move from a topic into flashcards, multiple-choice practice, writing practice, or matching; classify words as learned or needing review; and return later with progress preserved locally. The first release succeeds when the complete A2 learning flow is fast, reliable, mobile-friendly, and easy to extend to later CEFR levels without a major rewrite.
+Provide an immediately accessible, public vocabulary review experience organized by CEFR level. Learners choose A1, A2, B1, or B2, then use flashcards, multiple-choice practice, writing practice, matching, review, and progress; classify words as learned or needing review; and return later with progress preserved locally. Vocabulary remains in runtime-loaded CSV files so a new level can be added without changing study components. The current release succeeds when the complete A1 review flow is fast, reliable, mobile-friendly, and ready for future level files.
 
 ## Brand Personality
 

@@ -5,6 +5,7 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 2 : 0,
+  workers: process.env.CI ? 2 : 4,
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
     baseURL: 'http://127.0.0.1:4173',
@@ -16,8 +17,9 @@ export default defineConfig({
     { name: 'chromium-mobile', use: { ...devices['iPhone 13'], browserName: 'chromium' } },
   ],
   webServer: process.env.PLAYWRIGHT_EXTERNAL_SERVER ? undefined : {
-    command: 'node node_modules/vite/bin/vite.js --host 127.0.0.1 --port 4173',
+    command: 'node scripts/start-e2e-server.mjs',
     url: 'http://127.0.0.1:4173',
     reuseExistingServer: !process.env.CI,
+    gracefulShutdown: { signal: 'SIGTERM', timeout: 1_000 },
   },
 })

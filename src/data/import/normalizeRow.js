@@ -1,48 +1,18 @@
 import { createDiagnostic, DiagnosticCode } from './diagnostics.js'
 import { generateVocabularyId } from './generateVocabularyId.js'
-import { humanizeFilename, normalizeDisplayText, normalizeKey, slugify } from './normalizeText.js'
+import { normalizeDisplayText, normalizeKey } from './normalizeText.js'
 
 function getSourceContext(source) {
   const normalized = source.replace(/\\/g, '/')
-  const levelMatch = normalized.match(/\/vocabulary\/([^/]+)\//)
+  const levelMatch = normalized.match(/\/vocabulary\/([^/]+?)(?:\.(?:csv|tsv))$/i)
   const filename = normalized.split('/').pop() ?? ''
   return {
     filename,
-    filenameStem: filename.replace(/\.[^.]+$/, ''),
     level: levelMatch?.[1]?.toLocaleLowerCase('en') ?? '',
   }
 }
 
-function matchesTopic(metadata, value) {
-  const key = normalizeKey(value)
-  const candidates = [metadata.id, metadata.name, ...(metadata.nameAliases ?? []), ...(metadata.sourceAliases ?? [])]
-  return candidates.some((candidate) => normalizeKey(candidate) === key)
-}
-
-function resolveTopic({ metadata, rowTopic, sourceContext }) {
-  const fromSource = metadata.find((item) =>
-    [item.id, ...(item.sourceAliases ?? [])].some((alias) => slugify(alias) === slugify(sourceContext.filenameStem)),
-  )
-  if (fromSource) return fromSource
-
-  const fromRow = rowTopic ? metadata.find((item) => matchesTopic(item, rowTopic)) : null
-  if (fromRow) return fromRow
-
-  const displayName = normalizeDisplayText(rowTopic) || humanizeFilename(sourceContext.filename)
-  const id = slugify(displayName)
-  if (!id || !displayName) return null
-
-  return {
-    id,
-    level: sourceContext.level,
-    name: displayName,
-    description: '',
-    icon: 'book-open',
-    sourceAliases: [sourceContext.filenameStem],
-  }
-}
-
-export function normalizeRow({ metadata = [], row, source }) {
+export function normalizeRow({ row, source }) {
   const diagnostics = []
   const sourceContext = getSourceContext(source)
   const term = normalizeDisplayText(row.values.term)
@@ -51,7 +21,7 @@ export function normalizeRow({ metadata = [], row, source }) {
   if (!sourceContext.level || !/^[a-z][a-z0-9-]*$/.test(sourceContext.level)) {
     diagnostics.push(createDiagnostic({
       code: DiagnosticCode.INVALID_LEVEL,
-      message: 'Level must be derived from a valid level-first directory such as vocabulary/a2/.',
+      message: 'Level must be derived from a CSV filename such as vocabulary/a1.csv.',
       row: row.row,
       source,
     }))
@@ -61,7 +31,7 @@ export function normalizeRow({ metadata = [], row, source }) {
   if (declaredLevel && declaredLevel !== sourceContext.level) {
     diagnostics.push(createDiagnostic({
       code: DiagnosticCode.INVALID_LEVEL,
-      message: `Declared level “${declaredLevel}” conflicts with directory level “${sourceContext.level}”.`,
+      message: `Declared level “${declaredLevel}” conflicts with filename level “${sourceContext.level}”.`,
       row: row.row,
       source,
     }))
@@ -85,37 +55,27 @@ export function normalizeRow({ metadata = [], row, source }) {
     }))
   }
 
-  const topicMetadata = resolveTopic({
-    metadata,
-    rowTopic: normalizeDisplayText(row.values.topic),
-    sourceContext,
-  })
-
-  if (!topicMetadata) {
-    diagnostics.push(createDiagnostic({
-      code: DiagnosticCode.UNRESOLVED_TOPIC,
-      message: 'Topic is empty and could not be derived from configuration or filename.',
-      row: row.row,
-      source,
-    }))
-  }
-
   if (diagnostics.some((diagnostic) => diagnostic.severity === 'error')) {
-    return { diagnostics, record: null, topicMetadata: null }
+    return { diagnostics, record: null }
   }
+
+  const examples = normalizeDisplayText(row.values.example)
+    .split(/\s*\|\s*/)
+    .map((value) => normalizeDisplayText(value))
+    .filter(Boolean)
 
   const record = Object.freeze({
-    id: generateVocabularyId({ level: sourceContext.level, term, topicId: topicMetadata.id }),
+    id: generateVocabularyId({ level: sourceContext.level, term }),
     level: sourceContext.level,
-    topicId: topicMetadata.id,
-    topic: topicMetadata.name,
     term,
     definition,
-    example: normalizeDisplayText(row.values.example) || null,
+    example: examples[0] ?? null,
+    examples: Object.freeze(examples),
     exampleTranslation: normalizeDisplayText(row.values.exampleTranslation) || null,
     ipa: normalizeDisplayText(row.values.ipa) || null,
     partOfSpeech: normalizeDisplayText(row.values.partOfSpeech) || null,
+    pattern: normalizeDisplayText(row.values.pattern) || null,
   })
 
-  return { diagnostics, record, topicMetadata }
+  return { diagnostics, record }
 }

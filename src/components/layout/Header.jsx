@@ -1,21 +1,27 @@
 import { Menu, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { Link, NavLink } from 'react-router'
+import { Link, NavLink, useLocation } from 'react-router'
+import { CEFR_LEVEL_IDS, DEFAULT_LEVEL_ID } from '../../config/catalog.js'
 import { IconButton } from '../ui/IconButton.jsx'
 import { MobileNav } from './MobileNav.jsx'
 import { PageContainer } from './PageContainer.jsx'
 
-const links = [
-  { label: 'Chủ đề', to: '/levels/general/topics' },
-  { label: 'Ôn tập', to: '/levels/general/review' },
-  { label: 'Từ vựng', to: '/vocabulary?level=general' },
-  { label: 'Tiến độ', to: '/levels/general/progress' },
-]
-
 export function Header() {
+  const location = useLocation()
   const [open, setOpen] = useState(false)
   const buttonRef = useRef(null)
   const hadOpened = useRef(false)
+  const routeLevel = location.pathname.match(/^\/levels\/([^/]+)/)?.[1]?.toLowerCase()
+  const queryLevel = new URLSearchParams(location.search).get('level')?.toLowerCase()
+  const levelId = CEFR_LEVEL_IDS.includes(routeLevel)
+    ? routeLevel
+    : CEFR_LEVEL_IDS.includes(queryLevel) ? queryLevel : DEFAULT_LEVEL_ID
+  const links = [
+    { label: 'Cấp độ', to: '/levels' },
+    { label: 'Ôn tập', to: `/levels/${levelId}/review` },
+    { label: 'Từ vựng', to: `/vocabulary?level=${levelId}` },
+    { label: 'Tiến độ', to: `/levels/${levelId}/progress` },
+  ]
 
   useEffect(() => {
     if (open) hadOpened.current = true

@@ -9,10 +9,10 @@ import { WritingAnswerForm } from './WritingAnswerForm.jsx'
 import { WritingFeedback } from './WritingFeedback.jsx'
 import { writingReducer } from './writingReducer.js'
 
-export function WritingMode({ levelId, onOrderChange, order, records, sessionRandom = Math.random, topicId }) {
+export function WritingMode({ levelId, onOrderChange, order, records, sessionRandom = Math.random }) {
   const [state, dispatch] = useReducer(writingReducer, null, () => createWritingSession(records, order, sessionRandom))
   const record = state.records[state.index]
-  if (state.complete) return <SessionSummary levelId={levelId} topicId={topicId} onRestart={() => window.location.reload()}><p>Bạn viết đúng {state.correct}/{state.records.length} từ ({Math.round(state.correct / state.records.length * 100)}%).</p></SessionSummary>
+  if (state.complete) return <SessionSummary levelId={levelId} onRestart={() => window.location.reload()}><p>Bạn viết đúng {state.correct}/{state.records.length} từ ({Math.round(state.correct / state.records.length * 100)}%).</p></SessionSummary>
   function resetSession(nextOrder) {
     dispatch({ type: 'reset', session: createWritingSession(records, nextOrder, sessionRandom) })
   }

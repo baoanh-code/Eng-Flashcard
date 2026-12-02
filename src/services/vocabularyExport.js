@@ -10,10 +10,10 @@ function csvCell(value) {
 
 export function serializeVocabulary(records, format) {
   if (format === 'tsv') return `\uFEFFTerm\tDefinition\n${records.map((record) => `${safeCell(record.term).replace(/[\t\n]+/g, ' ')}\t${safeCell(record.definition).replace(/[\t\n]+/g, ' ')}`).join('\n')}`
-  const rows = records.map((record) => [record.term, record.definition, record.example ?? '', record.topic].map(csvCell).join(','))
-  return `\uFEFFTerm,Definition,Example,Topic\n${rows.join('\n')}`
+  const rows = records.map((record) => [record.term, record.definition, record.partOfSpeech, record.pattern, record.examples?.join(' | '), record.ipa].map(csvCell).join(','))
+  return `\uFEFFTerm,Definition,Part of speech,Pattern,Examples,Phonetic\n${rows.join('\n')}`
 }
 
-export function exportFilename(levelId, topicId, format) {
-  return `${levelId}-${topicId || 'vocabulary'}.${format}`
+export function exportFilename(levelId, format) {
+  return `${levelId}-vocabulary.${format}`
 }

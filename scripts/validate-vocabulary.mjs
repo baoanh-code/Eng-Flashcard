@@ -1,31 +1,40 @@
-import { readdir, readFile } from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 import { buildCatalog } from '../src/data/import/buildCatalog.js'
 import { findVocabularyQualityIssues } from '../src/data/import/vocabularyQuality.js'
-import { topicMetadataByLevel } from '../src/data/topics/general.js'
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const vocabularyRoot = path.join(projectRoot, 'src', 'data', 'vocabulary')
+const levelIds = ['a1', 'a2', 'b1', 'b2']
+const sources = []
+let failed = false
 
-async function walk(directory) {
-  const entries = await readdir(directory, { withFileTypes: true })
-  const nested = await Promise.all(entries.map(async (entry) => {
-    const absolutePath = path.join(directory, entry.name)
-    if (entry.isDirectory()) return walk(absolutePath)
-    return /\.(csv|tsv)$/i.test(entry.name) ? [absolutePath] : []
-  }))
-  return nested.flat()
+for (const levelId of levelIds) {
+  const absolutePath = path.join(projectRoot, 'public', 'vocabulary', `${levelId}.csv`)
+  let text
+  try {
+    text = await readFile(absolutePath, 'utf8')
+  } catch (error) {
+    if (error?.code !== 'ENOENT') throw error
+    if (levelId === 'a1') {
+      console.error('[ERROR] public/vocabulary/a1.csv is required.')
+      failed = true
+    } else {
+      console.log(`[INFO] ${levelId.toUpperCase()}: Chưa có dữ liệu.`)
+    }
+    continue
+  }
+
+  if (text.includes('\uFFFD')) {
+    console.error(`[ERROR] ${levelId.toUpperCase()}: invalid UTF-8 replacement characters detected.`)
+    failed = true
+  }
+
+  sources.push({ path: `/vocabulary/${levelId}.csv`, text })
 }
 
-const files = await walk(vocabularyRoot)
-const sources = await Promise.all(files.map(async (absolutePath) => ({
-  path: path.relative(projectRoot, absolutePath).replace(/\\/g, '/'),
-  text: await readFile(absolutePath, 'utf8'),
-})))
-
-const catalog = buildCatalog(sources, topicMetadataByLevel)
+const catalog = buildCatalog(sources)
 const qualityIssues = findVocabularyQualityIssues(catalog.records)
 
 for (const diagnostic of catalog.diagnostics) {
@@ -35,9 +44,11 @@ for (const diagnostic of catalog.diagnostics) {
   else console.warn(output)
 }
 
-const levels = new Set(catalog.records.map((record) => record.level))
-console.log(`Validated ${catalog.records.length} vocabulary entries across ${catalog.topics.length} topics and ${levels.size} levels.`)
-
 for (const issue of qualityIssues) console.error(`[ERROR] ${issue.type} ${issue.id}`)
+for (const levelId of levelIds) {
+  const count = catalog.indexes.byLevel.get(levelId)?.length ?? 0
+  if (count) console.log(`[OK] ${levelId.toUpperCase()}: ${count} vocabulary entries.`)
+}
 
-if (catalog.hasErrors || qualityIssues.length) process.exitCode = 1
+console.log(`Validated ${catalog.records.length} vocabulary entries across ${sources.length} available CEFR level file(s).`)
+if (failed || catalog.hasErrors || qualityIssues.length) process.exitCode = 1

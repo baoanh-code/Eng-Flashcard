@@ -10,7 +10,7 @@ import { matchingReducer } from './matchingReducer.js'
 
 function formatTime(seconds) { return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}` }
 
-export function MatchingMode({ levelId, onOrderChange, order, records, sessionRandom = Math.random, topicId }) {
+export function MatchingMode({ levelId, onOrderChange, order, records, sessionRandom = Math.random }) {
   const [rounds, setRounds] = useState(() => createMatchingRounds(records, 6, sessionRandom, order))
   const [initialStartedAt] = useState(() => Date.now())
   const [state, dispatch] = useReducer(matchingReducer, { roundIndex: 0, matchedIds: [], selectedTermId: null, selectedDefinitionId: null, mismatch: null, mistakes: 0, startedAt: initialStartedAt })
@@ -20,7 +20,7 @@ export function MatchingMode({ levelId, onOrderChange, order, records, sessionRa
   const allComplete = roundComplete && state.roundIndex === rounds.length - 1
   useEffect(() => { if (state.mismatch) { const timer = window.setTimeout(() => dispatch({ type: 'clearMismatch' }), window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 150 : 700); return () => window.clearTimeout(timer) } }, [state.mismatch])
   useEffect(() => { if (roundComplete) return undefined; const timer = window.setInterval(() => setElapsed(Math.floor((Date.now() - state.startedAt) / 1000)), 1000); return () => window.clearInterval(timer) }, [roundComplete, state.startedAt])
-  if (allComplete) return <SessionSummary levelId={levelId} topicId={topicId} onRestart={() => window.location.reload()}><p>Đã ghép {records.length} cặp với {state.mistakes} lần chưa khớp.</p></SessionSummary>
+  if (allComplete) return <SessionSummary levelId={levelId} onRestart={() => window.location.reload()}><p>Đã ghép {records.length} cặp với {state.mistakes} lần chưa khớp.</p></SessionSummary>
   function resetSession(nextOrder) {
     setRounds(createMatchingRounds(records, 6, sessionRandom, nextOrder))
     setElapsed(0)

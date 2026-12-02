@@ -1,7 +1,7 @@
 import { useContext, useEffect } from 'react'
 import { CatalogContext } from './catalogContext.js'
 
-export function useCatalog(levelId = 'general') {
+export function useCatalog(levelId = 'a1') {
   const context = useContext(CatalogContext)
   if (!context) throw new Error('useCatalog must be used inside CatalogProvider.')
 

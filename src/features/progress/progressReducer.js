@@ -41,7 +41,6 @@ export function progressReducer(state, action) {
         ...state,
         lastSession: {
           levelId: action.levelId,
-          topicId: action.topicId,
           mode: action.mode,
           updatedAt: action.updatedAt ?? new Date().toISOString(),
         },
@@ -59,13 +58,13 @@ export function progressReducer(state, action) {
           },
         }
         : state
-    case 'resetTopic': {
+    case 'resetLevel': {
       const ids = new Set(action.ids)
       return {
         ...state,
         learnedIds: state.learnedIds.filter((id) => !ids.has(id)),
         reviewIds: state.reviewIds.filter((id) => !ids.has(id)),
-        lastSession: state.lastSession?.levelId === action.levelId && state.lastSession?.topicId === action.topicId
+        lastSession: state.lastSession?.levelId === action.levelId
           ? null
           : state.lastSession,
       }

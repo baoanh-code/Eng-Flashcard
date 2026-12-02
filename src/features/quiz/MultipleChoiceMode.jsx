@@ -9,11 +9,11 @@ import { createQuestion } from './createQuestion.js'
 import { createQuizSession } from './createQuizSession.js'
 import { quizReducer } from './quizReducer.js'
 
-export function MultipleChoiceMode({ levelId, levelRecords = records, onOrderChange, order, records, sessionRandom = Math.random, topicId }) {
+export function MultipleChoiceMode({ levelId, levelRecords = records, onOrderChange, order, records, sessionRandom = Math.random }) {
   const [state, dispatch] = useReducer(quizReducer, null, () => createQuizSession(records, order, sessionRandom))
   const record = state.records[state.index]
   const question = useMemo(() => createQuestion(record, records, levelRecords), [levelRecords, record, records])
-  if (state.complete) return <SessionSummary levelId={levelId} topicId={topicId} onRestart={() => window.location.reload()}><p>Bạn trả lời đúng {state.correct}/{state.records.length} câu ({Math.round(state.correct / state.records.length * 100)}%).</p></SessionSummary>
+  if (state.complete) return <SessionSummary levelId={levelId} onRestart={() => window.location.reload()}><p>Bạn trả lời đúng {state.correct}/{state.records.length} câu ({Math.round(state.correct / state.records.length * 100)}%).</p></SessionSummary>
   const answered = Boolean(state.selectedId)
   const wasCorrect = state.selectedId === record.id
   function resetSession(nextOrder) {

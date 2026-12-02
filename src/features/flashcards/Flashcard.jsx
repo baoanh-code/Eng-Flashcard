@@ -12,11 +12,13 @@ export function Flashcard({ flipped, onFlip, record }) {
             <strong className="flashcard__term-context">{record.term}</strong>
             {record.ipa ? <span className="flashcard__ipa">{record.ipa}</span> : null}
             <span className="flashcard__definition">{record.definition}</span>
-            {record.example ? <span className="example">{record.example}</span> : null}
+            {record.pattern ? <span className="flashcard__detail"><small>Cách dùng</small><span>{record.pattern}</span></span> : null}
+            {record.examples?.length ? <span className="flashcard__examples"><small>Ví dụ</small>{record.examples.map((example, index) => <span className="example" key={`${record.id}-example-${index}`}>{example}</span>)}</span> : null}
             {record.exampleTranslation ? <span className="example-translation">{record.exampleTranslation}</span> : null}
           </span>
         ) : (
           <span className="flashcard__content">
+            {record.partOfSpeech ? <span className="flashcard__part-of-speech">{record.partOfSpeech}</span> : null}
             <strong>{record.term}</strong>
             {record.ipa ? <span className="flashcard__ipa">{record.ipa}</span> : null}
           </span>

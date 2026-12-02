@@ -533,6 +533,9 @@ p { text-wrap: pretty; }
 .topic-card__count { grid-area: count; color: var(--color-text-muted); font-size: var(--text-label); text-align: end; }
 .topic-card h2 { grid-area: title; margin: 0; font-size: 1.75rem; line-height: 1.1; }
 .topic-card__arrow { grid-area: arrow; color: var(--color-primary); font-size: 1.5rem; transition: translate var(--duration-instant) var(--ease-standard); }
+.level-card.is-unavailable .topic-card__main { color: var(--color-text-muted); cursor: not-allowed; }
+.level-card.is-unavailable .topic-card__number { background: var(--color-surface-subtle); color: var(--color-text-muted); }
+.level-card.is-unavailable h2 { color: var(--color-text-muted); }
 .search-field { max-width: 34rem; display: grid; gap: var(--space-2); color: var(--color-ink); font-weight: 650; }
 .search-input-wrap {
   min-height: 3rem;
@@ -753,6 +756,13 @@ p { text-wrap: pretty; }
 .flashcard__meta { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); color: var(--color-text-muted); }
 .flashcard__meta span + span::before { content: "·"; margin-inline-end: var(--space-2); }
 .flashcard__content .example { margin-block-start: var(--space-3); font-family: var(--font-display); font-size: 1.25rem; line-height: 1.4; }
+.flashcard__part-of-speech { color: #8fe0d9; font-size: var(--text-label); font-weight: 650; }
+.flashcard__detail,
+.flashcard__examples { width: min(100%, 40rem); display: grid; gap: var(--space-2); text-align: start; }
+.flashcard__detail { margin-block-start: var(--space-2); border-block-start: 1px solid var(--color-border); padding-block-start: var(--space-4); }
+.flashcard__detail small,
+.flashcard__examples small { color: var(--color-primary-active); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.flashcard__examples .example { margin: 0; font-size: 1.05rem; }
 .example-translation { color: var(--color-text-muted); }
 .flashcard__hint { color: rgb(248 251 250 / 0.7); }
 .flashcard.is-flipped .flashcard__hint { color: var(--color-text-muted); }

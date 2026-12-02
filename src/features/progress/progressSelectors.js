@@ -26,6 +26,5 @@ export function selectReviewRecords(records, progress) {
 export function selectContinueTarget(progress, catalog) {
   const session = progress.lastSession
   if (!session) return null
-  const key = `${session.levelId}:${session.topicId}`
-  return catalog.indexes.byTopic.has(key) ? session : null
+  return catalog.indexes.byLevel.has(session.levelId) ? session : null
 }

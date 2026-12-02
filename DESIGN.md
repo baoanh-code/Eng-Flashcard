@@ -1,6 +1,6 @@
 ---
-name: "A2 Vocabulary"
-description: "An editorial, text-first vocabulary learning experience for Vietnamese English learners."
+name: "English Vocabulary"
+description: "An editorial, text-first CEFR vocabulary review experience for Vietnamese English learners."
 colors:
   study-blue: "#0F6667"
   study-blue-hover: "#0A5658"
@@ -105,7 +105,7 @@ motion:
 
 ## Direction
 
-A2 Vocabulary is an editorial learning library, not a dashboard. Its visual character comes from language itself: expressive serif vocabulary, quiet sans-serif controls, numbered topic rows, compact facts, and crisp typographic rules. The interface should feel like a carefully typeset public study resource—calm enough for repetition, clear enough for beginners, and immediately usable without an account.
+English Vocabulary is an editorial review library, not a dashboard. Its visual character comes from language itself: expressive serif vocabulary, quiet sans-serif controls, numbered CEFR level rows, compact facts, and crisp typographic rules. The interface should feel like a carefully typeset public study resource—calm enough for repetition, clear enough for beginners, and immediately usable without an account.
 
 Direction C is the shared color language across the application. Deep teal anchors the Home masthead, flashcard canvas, overall progress summary, and footer. Turquoise marks learning momentum, coral marks primary calls to action and review attention, while yellow and clear blue provide occasional supporting surfaces. Most content remains on white or cool-neutral canvas so the color feels intentional rather than decorative. Photography, illustration, gradients, decorative metrics, gamification, and account UI remain prohibited.
 
@@ -123,7 +123,7 @@ Direction C is the shared color language across the application. Deep teal ancho
 
 ## Typography
 
-Use the system-safe editorial serif stack for the Home statement, page and section headings, topic names, English vocabulary terms, large definitions, exercise prompts, and significant progress numerals.
+Use the system-safe editorial serif stack for the Home statement, page and section headings, CEFR level names, English vocabulary terms, large definitions, exercise prompts, and significant progress numerals.
 
 The Home statement is 3.75rem/0.98 on desktop and 2.75rem/0.98 on mobile. Page titles are 2.75rem/1.04. Section titles are 2rem/1.15. Weight stays near 500; hierarchy comes from scale and space rather than ubiquitous bold.
 
@@ -136,8 +136,8 @@ English terms receive stronger typographic presence than UI copy. Vietnamese ins
 ## Color
 
 - Deep teal is the principal anchor color: primary buttons, key learning surfaces, Home masthead, progress summary, and footer.
-- Turquoise may highlight learned actions, topic numbers, progress fills, and restrained CSS geometry. Coral is limited to primary Home/exercise calls to action, active mode rules, review actions, and exercise labels.
-- Yellow and blue are supporting colors for alternating topic numbers, one page-heading surface, and mode icons; they never carry correctness or status.
+- Turquoise may highlight learned actions, level numbers, progress fills, and restrained CSS geometry. Coral is limited to primary Home/exercise calls to action, active mode rules, review actions, and exercise labels.
+- Yellow and blue are supporting colors for alternating level numbers, one page-heading surface, and mode icons; they never carry correctness or status.
 - Secondary page headings may use one quiet tinted surface. The page structure and hierarchy must not change to accommodate color.
 - Canvas is a true near-neutral with a very slight cool cast, not cream or generic blue-gray.
 - Ink is used for headings and primary learning content.
@@ -160,7 +160,7 @@ English terms receive stronger typographic presence than UI copy. Vietnamese ins
 ## Navigation
 
 - Header is 60px mobile and 64px desktop.
-- Brand treatment is typographic: serif A2 plus quiet Vocabulary.
+- Brand treatment is typographic: serif EN plus quiet Vocabulary.
 - Desktop navigation is plain text with an underline for the active route.
 - Mobile uses the existing accessible menu, 44px trigger, focus transfer, Escape handling, and focus restoration.
 - Breadcrumbs stay muted and compact.
@@ -168,16 +168,16 @@ English terms receive stronger typographic presence than UI copy. Vietnamese ins
 ## Home
 
 - Use a single-column editorial masthead with one primary CTA.
-- Follow the masthead with one compact ruled facts row: topic count, vocabulary count, level, and learned count.
-- Present the complete topic library as numbered editorial rows before the learning modes.
+- Follow the masthead with one compact ruled facts row: level count, available A1 vocabulary count, available level, and learned count.
+- Present A1, A2, B1, and B2 as numbered editorial rows before the learning modes; unavailable files use a clear `Chưa có dữ liệu` state.
 - Learning modes are text-led ruled actions with one small functional line icon each. Do not add decorative icons or illustrations.
 - The first viewport establishes purpose and one obvious start action; progress never becomes a hero widget.
 
-## Topics and topic detail
+## Levels and level detail
 
-- Topic discovery uses a numbered ruled list rather than repeated cards.
-- Each row includes its sequence number, `A2 TOPIC NN` label, topic name, vocabulary count, optional learned count, and one clear link target.
-- Topic detail prioritizes the topic title, concise description, progress, modes, and vocabulary preview.
+- Level discovery uses a numbered ruled list rather than repeated cards.
+- Each row includes its sequence number, CEFR label, vocabulary count or unavailable state, optional learned count, and one clear link target.
+- Level detail prioritizes the level title, concise description, progress, modes, and vocabulary preview.
 - Mode choices remain text-led and use a readable 2×2 action grid on desktop, collapsing to one column on mobile; icon, title, description, and arrow must never overlap.
 - The vocabulary preview uses one softly tinted section with a contiguous ruled list, not widely separated text floating across the page.
 - Reset remains visually secondary.
@@ -185,7 +185,7 @@ English terms receive stronger typographic presence than UI copy. Vietnamese ins
 ## Study workspace
 
 - The study area is the visual centerpiece.
-- Context includes topic learned/review counts, topic label, title, description, and mode navigation before the task.
+- Context includes level learned/review counts, CEFR label, title, description, and mode navigation before the task.
 - Mode navigation is a flat four-column treatment with a small tinted icon tile, one-line explanation, and thin coral active rule; on mobile it becomes a visible 2×2 grid.
 - The current task uses the majority of the viewport.
 - Session progress is a 4px ruled bar paired with a textual fraction.
@@ -194,8 +194,8 @@ English terms receive stronger typographic presence than UI copy. Vietnamese ins
 
 - Flashcard front is a compact deep-teal study surface with white vocabulary, a restrained cyan corner shape, a 16px radius, and one soft shadow. The flipped side returns to a pale cool surface so the state change is obvious without animation.
 - Desktop minimum height: 360px. Mobile minimum height: 328px.
-- Front order: English term, IPA, part of speech.
-- Back order: English context term, Vietnamese definition, example, translation.
+- Front order: part of speech, English term, phonetic transcription, and pronunciation.
+- Back order: English term, phonetic transcription, Vietnamese definition, optional usage pattern, up to two source examples, and pronunciation.
 - Learned/review controls form the semantic action group.
 - Previous and Next are quiet arrow controls around the central Learned / Needs Review actions.
 - Keyboard hints are secondary and hidden on narrow mobile after the visible controls make the interaction clear.
@@ -224,16 +224,16 @@ English terms receive stronger typographic presence than UI copy. Vietnamese ins
 - Filters use visible labels and light underline controls.
 - Export actions are secondary text controls.
 - Each row pairs a prominent serif English term with its Vietnamese definition.
-- Topic and status are quiet metadata.
+- Level and status are quiet metadata; topic filters and topic metadata are not presented.
 - Examples expand beneath the row with a single editorial rule, not a nested card.
 
 ## Progress and review
 
-- Progress uses one real overall summary and ruled topic rows.
+- Progress uses one real overall summary for the selected level.
 - The percentage may be prominent because it represents actual learner state; it must remain paired with a textual description and exact counts.
 - No decorative statistics, charts, goals, or streaks.
 - Review uses the same canvas and controls as ordinary flashcards.
-- Empty review is a concise, useful state with a route back to topics.
+- Empty review is a concise, useful state with a route back to the selected level.
 
 ## Controls and states
 
@@ -248,7 +248,7 @@ English terms receive stronger typographic presence than UI copy. Vietnamese ins
 ## Responsive behavior
 
 - Breakpoints: 768px and 1024px, with a narrow-phone safeguard below 384px.
-- Below 768px, navigation collapses, compositions become single-column, topic progress follows the introduction, mode links become a vertical reading list, study mode tabs scroll if needed, classification actions sit above Previous/Next, and vocabulary metadata moves below the term pair.
+- Below 768px, navigation collapses, compositions become single-column, level progress follows the introduction, mode links become a vertical reading list, study mode tabs remain a visible 2×2 grid, classification actions sit above Previous/Next, and vocabulary metadata moves below the term pair.
 - Matching retains two columns because the interaction requires comparison.
 - From 768px, forms and contextual progress may share rows.
 - From 1024px, Home and mode-selection compositions gain deliberate asymmetry.

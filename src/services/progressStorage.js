@@ -25,10 +25,10 @@ function cleanIds(value) {
 
 function cleanLastSession(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null
-  const { levelId, topicId, mode, updatedAt } = value
-  if (![levelId, topicId, updatedAt].every((item) => typeof item === 'string' && item.trim())) return null
+  const { levelId, mode, updatedAt } = value
+  if (![levelId, updatedAt].every((item) => typeof item === 'string' && item.trim())) return null
   if (!STUDY_MODES.includes(mode) || Number.isNaN(Date.parse(updatedAt))) return null
-  return { levelId: levelId.trim(), topicId: topicId.trim(), mode, updatedAt }
+  return { levelId: levelId.trim(), mode, updatedAt }
 }
 
 export function sanitizeProgress(value) {

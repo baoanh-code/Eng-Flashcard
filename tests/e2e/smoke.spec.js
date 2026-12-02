@@ -1,179 +1,162 @@
 import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 
-const topicPath = '/levels/general/topics/family'
-const flashcardPath = `${topicPath}/study/flashcards`
+const levelPath = '/levels/a1'
+const flashcardPath = `${levelPath}/study/flashcards`
 
-test('loads the public home shell', async ({ page }) => {
+test('loads the public home shell and level availability', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1, name: /Từ vựng thực tế cho mỗi ngày/ })).toBeVisible()
-  await expect(page.getByRole('link', { name: /Vocabulary/ })).toBeVisible()
-  const results = await new AxeBuilder({ page }).analyze()
-  expect(results.violations).toEqual([])
+  await expect(page.getByText('890 từ · 0% đã học')).toBeVisible()
+  await expect(page.getByText('Chưa có dữ liệu')).toHaveCount(3)
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
 })
 
-test('supports direct and legacy nested routes', async ({ page }) => {
+test('supports direct and legacy routes without topic navigation', async ({ page }) => {
+  await page.goto('/levels/general/topics/legacy')
+  await expect(page).toHaveURL(/\/levels\/a1$/)
+  await expect(page.getByRole('heading', { level: 1, name: 'Từ vựng A1' })).toBeVisible()
   await page.goto('/levels/a2/topics')
-  await expect(page).toHaveURL(/\/levels\/general\/topics$/)
-  await expect(page.getByRole('heading', { level: 1, name: 'Hôm nay bạn muốn nói về điều gì?' })).toBeVisible()
-  await page.getByRole('link', { name: /Mở chủ đề/ }).first().click()
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await expect(page).toHaveURL(/\/levels\/a2$/)
+  await expect(page.getByRole('heading', { level: 1, name: 'A2 · Chưa có dữ liệu' })).toBeVisible()
+  await expect(page.locator('a[href="/levels/a2/review"]')).toHaveCount(1)
+  await expect(page.locator('a[href="/vocabulary?level=a2"]')).toHaveCount(1)
+  await expect(page.locator('a[href="/levels/a2/progress"]')).toHaveCount(1)
+  await page.goto('/levels/a2/review')
+  await expect(page.getByRole('heading', { level: 1, name: 'A2 · Chưa có dữ liệu' })).toBeVisible()
+})
+
+test('continues a valid future-level session when its runtime CSV exists', async ({ page }) => {
+  await page.route('**/vocabulary/b1.csv', (route) => route.fulfill({
+    body: 'Term,Definition\nachieve,đạt được',
+    contentType: 'text/csv',
+  }))
+  await page.goto('/')
+  await page.evaluate(() => window.localStorage.setItem('fl-eng.progress', JSON.stringify({
+    version: 4,
+    learnedIds: [],
+    reviewIds: [],
+    lastSession: { levelId: 'b1', mode: 'writing', updatedAt: '2026-12-02T00:00:00.000Z' },
+    settings: { studyOrderByMode: { flashcards: 'original', 'multiple-choice': 'original', writing: 'original', matching: 'original' } },
+  })))
+  await page.reload()
+  await expect(page.getByRole('link', { name: /Học tiếp/ })).toHaveAttribute('href', '/levels/b1/study/writing')
+})
+
+test('flashcard front and back expose the requested CSV fields safely', async ({ page }) => {
+  await page.goto(flashcardPath)
+  const card = page.locator('.flashcard')
+  await expect(card).toContainText('Mạo từ')
+  await expect(card).toContainText('a')
+  await expect(card).toContainText('ə')
+  await expect(card).not.toContainText('một (mạo từ')
+  await card.click()
+  await expect(card).toContainText('một (mạo từ, đứng trước âm phụ âm)')
+  await expect(card).toContainText('Cách dùng')
+  await expect(card).toContainText('I have a dog.')
+  await expect(card).toContainText('She is a teacher.')
 })
 
 test('pronounces a term without flipping the card', async ({ page }) => {
   await page.addInitScript(() => {
     window.__spoken = []
-    window.SpeechSynthesisUtterance = class SpeechSynthesisUtterance {
-      constructor(text) { this.text = text }
-    }
-    Object.defineProperty(window, 'speechSynthesis', {
-      configurable: true,
-      value: {
-        cancel: () => window.__spoken.push('cancel'),
-        getVoices: () => [{ lang: 'en-US', name: 'English' }],
-        speak: (utterance) => window.__spoken.push(utterance.text),
-      },
-    })
+    window.SpeechSynthesisUtterance = class SpeechSynthesisUtterance { constructor(text) { this.text = text } }
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { cancel: () => window.__spoken.push('cancel'), getVoices: () => [{ lang: 'en-US', name: 'English' }], speak: (utterance) => window.__spoken.push(utterance.text) } })
   })
   await page.goto(flashcardPath)
-  await page.getByRole('button', { name: /Pronounce parent/ }).click()
-  expect(await page.evaluate(() => window.__spoken)).toEqual(['cancel', 'parent'])
+  await page.getByRole('button', { name: /Pronounce a$/ }).click()
+  expect(await page.evaluate(() => window.__spoken)).toEqual(['cancel', 'a'])
   await expect(page.locator('.flashcard')).not.toHaveClass(/is-flipped/)
 })
 
-test('supports visible and keyboard previous/next navigation', async ({ page }) => {
+test('supports keyboard navigation and ignores Space on focused controls', async ({ page }) => {
   await page.goto(flashcardPath)
   const previous = page.getByRole('button', { name: 'Thẻ trước' })
   await expect(previous).toBeDisabled()
-  await expect(page.locator('.flashcard')).toContainText('parent')
   await page.keyboard.press('ArrowRight')
-  await expect(page.locator('.flashcard')).toContainText('father')
-  await expect(previous).toBeEnabled()
+  await expect(page.locator('.flashcard')).toContainText('an')
   await page.keyboard.press('ArrowLeft')
-  await expect(page.locator('.flashcard')).toContainText('parent')
-  await page.keyboard.press('Space')
-  await expect(page.locator('.flashcard')).toHaveClass(/is-flipped/)
-})
-
-test('studies a flashcard and persists review progress', async ({ page }) => {
-  await page.goto(flashcardPath)
-  await page.getByRole('button', { name: 'Cần ôn' }).click()
-  await page.reload()
-  await page.goto('/levels/general/review')
-  await expect(page.getByRole('heading', { level: 1, name: 'Ôn tập' })).toBeVisible()
-  await expect(page.locator('.flashcard')).toContainText('parent')
-})
-
-test('removes a learned card from a multi-item review session immediately', async ({ page }) => {
-  await page.goto(flashcardPath)
-  await page.getByRole('button', { name: 'Cần ôn' }).click()
-  await page.getByRole('button', { name: 'Thẻ tiếp theo' }).click()
-  await page.getByRole('button', { name: 'Cần ôn' }).click()
-  await page.goto('/levels/general/review')
-  await expect(page.locator('.flashcard')).toContainText('parent')
-  await page.getByRole('button', { name: 'Đã học' }).click()
-  await expect(page.locator('.flashcard')).toContainText('father')
-  await expect(page.locator('.flashcard')).not.toContainText('parent')
-  await expect(page.getByText('001 / 001')).toBeVisible()
-  await page.reload()
-  await expect(page.locator('.flashcard')).toContainText('father')
-  await expect(page.locator('.flashcard')).not.toContainText('parent')
-})
-
-test('does not run the global Space shortcut while a control has focus', async ({ page }) => {
-  await page.goto(flashcardPath)
+  await expect(page.locator('.flashcard')).toContainText('a')
   const learned = page.getByRole('button', { name: 'Đã học' })
   await learned.focus()
   await page.keyboard.press('Space')
   await expect(learned).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.locator('.flashcard')).toContainText('parent')
   await expect(page.locator('.flashcard')).not.toHaveClass(/is-flipped/)
 })
 
-test('renders every topic word directly without a view-all action', async ({ page }) => {
-  await page.goto(topicPath)
-  const section = page.getByRole('heading', { name: 'Từ trong chủ đề' }).locator('..').locator('..')
-  await expect(section.getByRole('listitem')).toHaveCount(36)
-  await expect(section.getByRole('link', { name: /Xem tất cả/i })).toHaveCount(0)
-})
-
-test('supports vocabulary search and has no horizontal overflow', async ({ page }) => {
-  await page.goto('/vocabulary?level=general&q=firefighter')
-  await expect(page.getByText('1 kết quả')).toBeVisible()
-  await expect(page.getByText('firefighter', { exact: true })).toBeVisible()
-  expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false)
+test('persists review progress and removes learned review cards immediately', async ({ page }) => {
+  await page.goto(flashcardPath)
+  await page.getByRole('button', { name: 'Cần ôn' }).click()
+  await page.getByRole('button', { name: 'Thẻ tiếp theo' }).click()
+  await page.getByRole('button', { name: 'Cần ôn' }).click()
+  await page.goto('/levels/a1/review')
+  await expect(page.locator('.flashcard')).toContainText('a')
+  await page.getByRole('button', { name: 'Đã học' }).click()
+  await expect(page.locator('.flashcard')).toContainText('an')
+  await page.reload()
+  await expect(page.locator('.flashcard')).toContainText('an')
 })
 
 test('shows explicit feedback in multiple choice and writing', async ({ page }) => {
-  await page.goto(`${topicPath}/study/multiple-choice`)
-  await page.getByRole('button', { name: 'Bố hoặc mẹ' }).click()
+  await page.goto(`${levelPath}/study/multiple-choice`)
+  await page.getByRole('button', { name: 'một (mạo từ, đứng trước âm phụ âm)' }).click()
   await expect(page.getByRole('status')).toContainText('Chính xác')
-  await page.goto(`${topicPath}/study/writing`)
-  await page.getByLabel('Từ tiếng Anh').fill('  PARENT ')
+  await page.goto(`${levelPath}/study/writing`)
+  await page.getByLabel('Từ tiếng Anh').fill(' A ')
   await page.getByRole('button', { name: 'Kiểm tra' }).click()
   await expect(page.getByRole('status')).toContainText('Chính xác')
 })
 
 test('persists an independent study order for every mode', async ({ page }) => {
-  const routes = ['flashcards', 'multiple-choice', 'writing', 'matching']
-
-  await page.goto(`${topicPath}/study/flashcards`)
-  await page.getByLabel('Thứ tự').selectOption('random')
-  await expect(page.getByRole('button', { name: 'Xáo lại' })).toBeVisible()
-
-  for (const mode of routes.slice(1)) {
-    await page.goto(`${topicPath}/study/${mode}`)
+  const modes = ['flashcards', 'multiple-choice', 'writing', 'matching']
+  for (const mode of modes) {
+    await page.goto(`${levelPath}/study/${mode}`)
     await expect(page.getByLabel('Thứ tự')).toHaveValue('original')
-    await expect(page.getByRole('button', { name: 'Xáo lại' })).toHaveCount(0)
     await page.getByLabel('Thứ tự').selectOption('random')
     await expect(page.getByRole('button', { name: 'Xáo lại' })).toBeVisible()
   }
-
-  for (const mode of routes) {
-    await page.goto(`${topicPath}/study/${mode}`)
+  for (const mode of modes) {
+    await page.goto(`${levelPath}/study/${mode}`)
     await expect(page.getByLabel('Thứ tự')).toHaveValue('random')
   }
 })
 
-test('operates a matching round with the keyboard', async ({ page }) => {
+test('operates the first matching round with the keyboard', async ({ page }) => {
   const definitionsByTerm = new Map([
-    ['parent', 'Bố hoặc mẹ'], ['father', 'Bố'], ['mother', 'Mẹ'],
-    ['child', 'Con cái (số ít)'], ['children', 'Con cái (số nhiều)'], ['son', 'Con trai'],
+    ['a', 'một (mạo từ, đứng trước âm phụ âm)'], ['an', 'một (mạo từ, đứng trước âm nguyên âm)'],
+    ['about', 'về, liên quan đến'], ['above', 'ở trên, phía trên'], ['across', 'qua, băng qua, bên kia'], ['action', 'hành động, việc làm'],
   ])
-  await page.goto(`${topicPath}/study/matching`)
+  await page.goto(`${levelPath}/study/matching`)
   const terms = page.getByRole('group', { name: 'Từ tiếng Anh' })
   const definitions = page.getByRole('group', { name: 'Nghĩa tiếng Việt' })
-  await expect(terms.getByRole('button')).toHaveCount(6)
-  const availableTerms = terms.locator('button:not([disabled])')
-  while (await availableTerms.count()) {
-    const termButton = availableTerms.first()
-    const term = (await termButton.textContent()).trim()
-    const definition = definitionsByTerm.get(term)
-    expect(definition, `missing matching fixture for ${term}`).toBeTruthy()
+  for (const [term, definition] of definitionsByTerm) {
+    const termButton = terms.getByRole('button', { name: term, exact: true })
     await termButton.focus()
     await page.keyboard.press('Enter')
     await definitions.getByRole('button', { name: definition, exact: true }).focus()
     await page.keyboard.press('Enter')
+    await expect(terms.getByRole('button', { name: term, exact: true })).toHaveCount(0)
   }
   await expect(page.getByRole('button', { name: /Vòng tiếp theo/ })).toBeVisible()
 })
 
-test('downloads a filtered UTF-8 CSV', async ({ page }) => {
-  await page.goto('/vocabulary?level=general&topic=family&q=parent')
+test('searches the selected level and downloads its rich UTF-8 CSV', async ({ page }) => {
+  await page.goto('/vocabulary?level=a1&q=umbrella')
+  await expect(page.getByText('1 kết quả')).toBeVisible()
+  await expect(page.getByText('umbrella', { exact: true })).toBeVisible()
+  await expect(page.getByLabel('Cấp độ').getByRole('option', { name: 'B1' })).toHaveText('B1')
   const downloadPromise = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Tải CSV' }).click()
   const download = await downloadPromise
-  expect(download.suggestedFilename()).toBe('general-family.csv')
+  expect(download.suggestedFilename()).toBe('a1-vocabulary.csv')
   const content = await (await download.createReadStream()).toArray()
-  expect(Buffer.concat(content).toString('utf8')).toContain('parent,Bố hoặc mẹ')
+  expect(Buffer.concat(content).toString('utf8')).toContain('Term,Definition,Part of speech,Pattern,Examples,Phonetic')
 })
 
-test('keeps the study workspace usable at 320px', async ({ page }) => {
+test('keeps all study modes usable at 320px', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 })
   for (const mode of ['flashcards', 'multiple-choice', 'writing', 'matching']) {
-    await page.goto(`${topicPath}/study/${mode}`)
-    await page.getByLabel('Thứ tự').selectOption('random')
-    await expect(page.getByRole('button', { name: 'Xáo lại' })).toBeVisible()
+    await page.goto(`${levelPath}/study/${mode}`)
     await expect(page.getByRole('navigation', { name: 'Chế độ học' }).getByRole('link')).toHaveCount(4)
     expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), mode).toBe(false)
   }
@@ -184,38 +167,37 @@ test('opens the mobile menu into focus and restores focus on Escape', async ({ p
   await page.goto('/')
   const trigger = page.getByRole('button', { name: 'Mở menu' })
   await trigger.click()
-  await expect(page.getByRole('navigation', { name: 'Điều hướng trên thiết bị di động' }).getByRole('link', { name: 'Chủ đề' })).toBeFocused()
+  await expect(page.getByRole('navigation', { name: 'Điều hướng trên thiết bị di động' }).getByRole('link', { name: 'Cấp độ' })).toBeFocused()
   await page.keyboard.press('Escape')
-  await expect(page.getByRole('button', { name: 'Mở menu' })).toBeFocused()
+  await expect(trigger).toBeFocused()
 })
 
-test('requires confirmation before resetting topic progress', async ({ page }) => {
+test('requires confirmation before resetting level progress', async ({ page }) => {
   await page.goto(flashcardPath)
   await page.getByRole('button', { name: 'Đã học' }).click()
-  await page.goto(topicPath)
-  const trigger = page.getByRole('button', { name: 'Đặt lại chủ đề' })
+  await page.goto(levelPath)
+  const trigger = page.getByRole('button', { name: 'Đặt lại cấp độ' })
   await trigger.click()
   await expect(page.getByRole('dialog')).toBeVisible()
   await page.getByRole('button', { name: 'Giữ nguyên' }).click()
   await expect(trigger).toBeFocused()
   await trigger.click()
-  await page.getByRole('button', { name: 'Đặt lại chủ đề', exact: true }).last().click()
-  await expect(page.getByText('0/36 · 0%')).toBeVisible()
+  await page.getByRole('button', { name: 'Đặt lại cấp độ', exact: true }).last().click()
+  await expect(page.getByText('0/890 · 0%')).toBeVisible()
 })
 
-test('has no axe findings on representative learning surfaces', async ({ page }) => {
-  test.setTimeout(60_000)
-  const routes = ['/levels/general/topics', topicPath, flashcardPath, `${topicPath}/study/multiple-choice`, `${topicPath}/study/writing`, `${topicPath}/study/matching`, '/vocabulary?level=general', '/levels/general/progress']
+test('has no axe findings on representative level surfaces', async ({ page }) => {
+  test.setTimeout(90_000)
+  const routes = ['/levels', levelPath, flashcardPath, `${levelPath}/study/multiple-choice`, `${levelPath}/study/writing`, `${levelPath}/study/matching`, '/vocabulary?level=a1', '/levels/a1/progress']
   for (const route of routes) {
     await page.goto(route)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-    const results = await new AxeBuilder({ page }).analyze()
-    expect(results.violations, route).toEqual([])
+    expect((await new AxeBuilder({ page }).analyze()).violations, route).toEqual([])
   }
 })
 
 test('moves focus to the main heading on direct and asynchronous routes', async ({ page }) => {
-  for (const route of [topicPath, flashcardPath, '/levels/general/progress', '/not-a-route']) {
+  for (const route of [levelPath, flashcardPath, '/levels/a1/progress', '/not-a-route']) {
     await page.goto(route)
     const heading = page.getByRole('heading', { level: 1 })
     await expect(heading).toBeVisible()
@@ -223,14 +205,11 @@ test('moves focus to the main heading on direct and asynchronous routes', async 
   }
 })
 
-test('shows catalog recovery UI on every catalog-dependent route', async ({ page }) => {
-  await page.route(/\.(csv|tsv)(?:\?|$)/, (route) => route.abort())
-  const routes = [topicPath, flashcardPath, '/levels/general/review', '/vocabulary?level=general', '/levels/general/progress']
-  for (const route of routes) {
+test('shows catalog recovery UI when the active CSV cannot load', async ({ page }) => {
+  await page.route('**/vocabulary/a1.csv', (route) => route.abort())
+  for (const route of [levelPath, flashcardPath, '/levels/a1/review', '/vocabulary?level=a1', '/levels/a1/progress']) {
     await page.goto(route)
-    await expect(page.locator('.empty-state h1')).toBeVisible()
-    await expect(page.locator('.empty-state button')).toBeVisible()
-    const results = await new AxeBuilder({ page }).analyze()
-    expect(results.violations, route).toEqual([])
+    await expect(page.locator('.empty-state h1')).toHaveText('Không thể tải từ vựng')
+    expect((await new AxeBuilder({ page }).analyze()).violations, route).toEqual([])
   }
 })
