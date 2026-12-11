@@ -1,14 +1,10 @@
-import { createStudySessionRecords } from '../study/createStudySessionRecords.js'
+import { createRetrySession } from '../study/retrySession.js'
 
 export function createWritingSession(records, order = 'original', random = Math.random) {
   return {
-    records: createStudySessionRecords(records, order, random),
-    index: 0,
+    ...createRetrySession(records, order, random),
     answer: '',
     answered: false,
     wasCorrect: false,
-    correct: 0,
-    incorrect: 0,
-    complete: records.length === 0,
   }
 }

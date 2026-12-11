@@ -24,4 +24,12 @@ describe('progressReducer', () => {
     expect(next.learnedIds).toEqual(['a1-a'])
     expect(next.settings.studyOrderByMode.writing).toBe('random')
   })
+
+  it('keeps same-spelling vocabulary isolated through level-aware IDs', () => {
+    let state = createDefaultProgress()
+    state = progressReducer(state, { type: 'markReview', id: 'a1-same-term' })
+    state = progressReducer(state, { type: 'markLearned', id: 'b1-same-term' })
+    expect(state.reviewIds).toEqual(['a1-same-term'])
+    expect(state.learnedIds).toEqual(['b1-same-term'])
+  })
 })

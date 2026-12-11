@@ -1,13 +1,17 @@
 import { normalizeAnswer } from '../../utils/normalizeAnswer.js'
+import { advanceRetrySession, recordRetryAnswer } from '../study/retrySession.js'
 
 export function writingReducer(state, action) {
   switch (action.type) {
     case 'reset': return action.session
     case 'answer': {
+      if (state.answered) return state
       const correct = normalizeAnswer(action.answer) === normalizeAnswer(action.term)
-      return { ...state, answer: action.answer, answered: true, correct: state.correct + Number(correct), incorrect: state.incorrect + Number(!correct), wasCorrect: correct }
+      return { ...recordRetryAnswer(state, correct), answer: action.answer, answered: true, wasCorrect: correct }
     }
-    case 'next': return state.index >= state.records.length - 1 ? { ...state, complete: true } : { ...state, index: state.index + 1, answer: '', answered: false, wasCorrect: false }
+    case 'next': return state.answered
+      ? { ...advanceRetrySession(state), answer: '', answered: false, wasCorrect: false }
+      : state
     default: return state
   }
 }

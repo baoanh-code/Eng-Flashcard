@@ -3,6 +3,24 @@ import AxeBuilder from '@axe-core/playwright'
 
 const levelPath = '/levels/a1'
 const flashcardPath = `${levelPath}/study/flashcards`
+const retryFixture = Array.from({ length: 10 }, (_, index) => ({ term: `word${index}`, definition: `definition ${index}` }))
+
+async function installRetryFixture(page, count = retryFixture.length) {
+  const rows = retryFixture.slice(0, count).map(({ term, definition }) => `${term},${definition},noun,,Example ${term},Review,/${term}/`)
+  await page.route('**/vocabulary/a1.csv', (route) => route.fulfill({
+    body: ['Term,Definition,Part of speech,Pattern,Examples,Topic,Phonetic', ...rows].join('\n'),
+    contentType: 'text/csv; charset=utf-8',
+  }))
+}
+
+async function answerWriting(page, answer) {
+  await page.getByLabel('Từ tiếng Anh').fill(answer)
+  await page.getByRole('button', { name: 'Kiểm tra' }).click()
+}
+
+async function continueSession(page) {
+  await page.getByRole('button', { name: 'Tiếp' }).click()
+}
 const addedLevelCases = [
   { id: 'b1', label: 'B1', count: 688, term: 'absolutely', definition: 'tuyệt đối, hoàn toàn; chắc chắn rồi (đồng ý dứt khoát)', partOfSpeech: 'Trạng từ', ipa: 'ˌæbsəˈluːtli' },
   { id: 'b2', label: 'B2', count: 530, term: 'blame', definition: 'đổ lỗi, quy trách nhiệm cho', partOfSpeech: 'Động từ', ipa: 'bleɪm' },
@@ -131,24 +149,92 @@ test('supports keyboard navigation and ignores Space on focused controls', async
   await expect(page.locator('.flashcard')).toContainText('an')
   await page.keyboard.press('ArrowLeft')
   await expect(page.locator('.flashcard')).toContainText('a')
-  const learned = page.getByRole('button', { name: 'Đã học' })
+  const learned = page.getByRole('button', { name: 'Đã biết' })
   await learned.focus()
   await page.keyboard.press('Space')
-  await expect(learned).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('.flashcard')).toContainText('an')
+  await expect(page.locator('.flashcard')).not.toContainText('about')
   await expect(page.locator('.flashcard')).not.toHaveClass(/is-flipped/)
 })
 
 test('persists review progress and removes learned review cards immediately', async ({ page }) => {
   await page.goto(flashcardPath)
   await page.getByRole('button', { name: 'Cần ôn' }).click()
-  await page.getByRole('button', { name: 'Thẻ tiếp theo' }).click()
+  await expect(page.locator('.flashcard')).toContainText('an')
   await page.getByRole('button', { name: 'Cần ôn' }).click()
+  await expect(page.locator('.flashcard')).toContainText('about')
   await page.goto('/levels/a1/review')
   await expect(page.locator('.flashcard')).toContainText('a')
-  await page.getByRole('button', { name: 'Đã học' }).click()
+  await page.getByRole('button', { name: 'Đã biết' }).click()
   await expect(page.locator('.flashcard')).toContainText('an')
   await page.reload()
   await expect(page.locator('.flashcard')).toContainText('an')
+})
+
+test('delays Multiple Choice retries, refreshes choices, and shares third failures with Review', async ({ page }) => {
+  await installRetryFixture(page)
+  await page.goto(`${levelPath}/study/multiple-choice`)
+  await expect(page.getByRole('heading', { level: 2, name: 'word0' })).toBeVisible()
+  const firstOptions = await page.locator('.answer-option').allTextContents()
+  await page.locator('.answer-option').filter({ hasNotText: 'definition 0' }).first().click()
+  await expect(page.locator('.session-progress__value')).toContainText('001 / 010')
+  await continueSession(page)
+
+  for (let index = 1; index <= 3; index += 1) {
+    await expect(page.getByRole('heading', { level: 2, name: `word${index}` })).toBeVisible()
+    await page.getByRole('button', { name: `definition ${index}` }).click()
+    await continueSession(page)
+  }
+
+  await expect(page.getByRole('heading', { level: 2, name: 'word0' })).toBeVisible()
+  const retryOptions = await page.locator('.answer-option').allTextContents()
+  expect(retryOptions).not.toEqual(firstOptions)
+  await page.locator('.answer-option').filter({ hasNotText: 'definition 0' }).first().click()
+  await continueSession(page)
+
+  for (let index = 4; index <= 8; index += 1) {
+    await page.getByRole('button', { name: `definition ${index}` }).click()
+    await continueSession(page)
+  }
+
+  await expect(page.getByRole('heading', { level: 2, name: 'word0' })).toBeVisible()
+  await page.locator('.answer-option').filter({ hasNotText: 'definition 0' }).first().click()
+  await continueSession(page)
+  await page.getByRole('button', { name: 'definition 9' }).click()
+  await continueSession(page)
+
+  const summary = page.getByLabel('Kết quả phiên luyện tập')
+  await expect(summary).toContainText('Từ đã ôn10')
+  await expect(summary).toContainText('Sai lần đầu1')
+  await expect(summary).toContainText('Còn cần ôn1')
+  await page.goto('/levels/a1/review')
+  await expect(page.locator('.flashcard')).toContainText('word0')
+})
+
+test('delays Writing retries and finishes after a pending retry is recovered', async ({ page }) => {
+  await installRetryFixture(page, 4)
+  await page.goto(`${levelPath}/study/writing`)
+  await answerWriting(page, 'wrong')
+  await expect(page.locator('.session-progress__value')).toContainText('001 / 004')
+  await continueSession(page)
+
+  for (let index = 1; index <= 3; index += 1) {
+    await expect(page.getByRole('heading', { level: 2, name: `definition ${index}` })).toBeVisible()
+    await answerWriting(page, `word${index}`)
+    await continueSession(page)
+  }
+
+  await expect(page.getByRole('heading', { level: 2, name: 'definition 0' })).toBeVisible()
+  await answerWriting(page, 'word0')
+  await continueSession(page)
+  const summary = page.getByLabel('Kết quả phiên luyện tập')
+  await expect(summary).toContainText('Từ đã ôn4')
+  await expect(summary).toContainText('Sai lần đầu1')
+  await expect(summary).toContainText('Sửa đúng khi ôn lại1')
+  await expect(summary).toContainText('Còn cần ôn0')
+  await page.setViewportSize({ width: 320, height: 800 })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false)
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
 })
 
 test('shows explicit feedback in multiple choice and writing', async ({ page }) => {
@@ -228,7 +314,7 @@ test('opens the mobile menu into focus and restores focus on Escape', async ({ p
 
 test('requires confirmation before resetting level progress', async ({ page }) => {
   await page.goto(flashcardPath)
-  await page.getByRole('button', { name: 'Đã học' }).click()
+  await page.getByRole('button', { name: 'Đã biết' }).click()
   await page.goto(levelPath)
   const trigger = page.getByRole('button', { name: 'Đặt lại cấp độ' })
   await trigger.click()

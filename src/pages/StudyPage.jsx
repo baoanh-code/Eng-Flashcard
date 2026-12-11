@@ -32,5 +32,6 @@ export function StudyPage() {
   if (!records.length) return <NoVocabulary title={`${level.label} · Chưa có dữ liệu`} />
   const order = state.settings.studyOrderByMode[mode]
   const modeProps = { levelId, records, levelRecords: records, order, onOrderChange: (studyOrder) => dispatch({ type: 'setStudyOrder', mode, studyOrder }) }
-  return <StudyLayout levelId={levelId} records={records}>{mode === 'flashcards' ? <FlashcardMode key={`${levelId}:${mode}`} {...modeProps} onClassify={(id, classification) => dispatch({ type: classification === 'learned' ? 'markLearned' : 'markReview', id })} /> : mode === 'multiple-choice' ? <MultipleChoiceMode key={`${levelId}:${mode}`} {...modeProps} /> : mode === 'writing' ? <WritingMode key={`${levelId}:${mode}`} {...modeProps} /> : <MatchingMode key={`${levelId}:${mode}`} {...modeProps} />}</StudyLayout>
+  const markNeedsReview = (id) => dispatch({ type: 'markReview', id })
+  return <StudyLayout levelId={levelId} records={records}>{mode === 'flashcards' ? <FlashcardMode key={`${levelId}:${mode}`} {...modeProps} onClassify={(id, classification) => dispatch({ type: classification === 'learned' ? 'markLearned' : 'markReview', id })} /> : mode === 'multiple-choice' ? <MultipleChoiceMode key={`${levelId}:${mode}`} {...modeProps} onNeedsReview={markNeedsReview} /> : mode === 'writing' ? <WritingMode key={`${levelId}:${mode}`} {...modeProps} onNeedsReview={markNeedsReview} /> : <MatchingMode key={`${levelId}:${mode}`} {...modeProps} />}</StudyLayout>
 }

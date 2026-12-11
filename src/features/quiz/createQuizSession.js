@@ -1,12 +1,17 @@
-import { createStudySessionRecords } from '../study/createStudySessionRecords.js'
+import { createRetrySession } from '../study/retrySession.js'
 
 export function createQuizSession(records, order = 'original', random = Math.random) {
   return {
-    records: createStudySessionRecords(records, order, random),
-    index: 0,
+    ...createRetrySession(records, order, random),
     selectedId: null,
-    correct: 0,
-    incorrect: 0,
-    complete: records.length === 0,
+    wasCorrect: false,
+    distractorUsage: {},
+    recentDistractorIds: [],
+    previousOptionIdsByRecord: {},
+    questionContext: {
+      distractorUsage: {},
+      recentDistractorIds: [],
+      previousOptionIdsByRecord: {},
+    },
   }
 }

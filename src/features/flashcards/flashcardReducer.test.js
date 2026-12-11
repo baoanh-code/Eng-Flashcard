@@ -19,12 +19,30 @@ describe('flashcard session', () => {
   it('replaces a classification without double-counting', () => {
     let state = createFlashcardSession(records)
     state = flashcardReducer(state, { type: 'classify', id: 'a', status: 'review' })
+    expect(state).toMatchObject({ index: 1, flipped: false, complete: false, classifications: { a: 'review' } })
+  })
+
+  it('classifies and advances exactly once, completing after the final card', () => {
+    let state = createFlashcardSession(records.slice(0, 2))
     state = flashcardReducer(state, { type: 'classify', id: 'a', status: 'learned' })
-    expect(state.classifications).toEqual({ a: 'learned' })
+    expect(state).toMatchObject({ index: 1, complete: false, classifications: { a: 'learned' } })
+    state = flashcardReducer(state, { type: 'classify', id: 'b', status: 'review' })
+    expect(state).toMatchObject({ index: 1, complete: true, classifications: { a: 'learned', b: 'review' } })
+  })
+
+  it('keeps manual Previous and Next navigation available after auto-advance', () => {
+    let state = createFlashcardSession(records)
+    state = flashcardReducer(state, { type: 'classify', id: 'a', status: 'learned' })
+    expect(state.index).toBe(1)
+    state = flashcardReducer(state, { type: 'previous' })
+    expect(state.index).toBe(0)
+    state = flashcardReducer(state, { type: 'next' })
+    expect(state.index).toBe(1)
   })
 
   it('removes a learned review card and keeps the next card active', () => {
     let state = createFlashcardSession(records)
+    state = flashcardReducer(state, { type: 'classify', id: 'a', status: 'learned' })
     state = flashcardReducer(state, { type: 'remove', id: 'a' })
     expect(state).toMatchObject({ index: 0, flipped: false, complete: false })
     expect(state.records.map((item) => item.id)).toEqual(['b', 'c', 'd'])
